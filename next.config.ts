@@ -8,12 +8,12 @@ import type { NextConfig } from "next";
 const CSP = [
   "default-src 'self'",
   // React uses eval in development only, to rebuild stack traces.
-  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} https://analytics.joncp.dev`,
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} https://t.heckled.dev`,
   "style-src 'self' 'unsafe-inline' https://use.typekit.net https://p.typekit.net",
   "font-src 'self' https://use.typekit.net https://p.typekit.net",
   "img-src 'self' data: blob:",
   "media-src 'self'",
-  "connect-src 'self' https://analytics.joncp.dev",
+  "connect-src 'self' https://t.heckled.dev",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -55,7 +55,7 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: CSP },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), interest-cohort=()" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
     ];

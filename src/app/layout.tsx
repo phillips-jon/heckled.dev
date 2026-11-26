@@ -38,7 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <main className="flex-1">{children}</main>
           <Footer />
         </div>
-        <Script src="https://analytics.joncp.dev/s.js?site=heckled.dev" data-site="heckled.dev" strategy="afterInteractive" />
+        <Script src="https://t.heckled.dev/s.js?site=heckled.dev" data-site="heckled.dev" strategy="afterInteractive" />
       </body>
     </html>
   );

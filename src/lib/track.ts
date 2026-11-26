@@ -1,4 +1,4 @@
-// Runlight custom events (analytics.joncp.dev). The script loads deferred,
+// Runlight custom events (t.heckled.dev). The script loads deferred,
 // so an event fired before it arrives is simply dropped.
 declare global {
   interface Window {
