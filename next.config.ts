@@ -3,17 +3,19 @@ import type { NextConfig } from "next";
 // Defence in depth, not a fix for anything: nothing here renders untrusted
 // HTML. Scripts and styles allow 'unsafe-inline' because the App Router
 // bootstraps with inline scripts and components use style props. The other
-// origins are the Adobe Fonts kit (use.typekit.net, p.typekit.net) and
-// Runlight analytics.
+// origins are the Adobe Fonts kit (use.typekit.net, p.typekit.net), Runlight
+// analytics, and Cloudflare Turnstile on the heckle form (its script, the frame
+// it draws a challenge in, and that frame's calls).
 const CSP = [
   "default-src 'self'",
   // React uses eval in development only, to rebuild stack traces.
-  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} https://t.heckled.dev`,
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} https://t.heckled.dev https://challenges.cloudflare.com`,
   "style-src 'self' 'unsafe-inline' https://use.typekit.net https://p.typekit.net",
   "font-src 'self' https://use.typekit.net https://p.typekit.net",
   "img-src 'self' data: blob:",
   "media-src 'self'",
-  "connect-src 'self' https://t.heckled.dev",
+  "connect-src 'self' https://t.heckled.dev https://challenges.cloudflare.com",
+  "frame-src https://challenges.cloudflare.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

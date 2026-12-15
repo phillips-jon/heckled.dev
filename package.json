@@ -9,6 +9,7 @@
     "bundle": "mkdir -p .next/standalone/.next/cache && rsync -a --delete public/ .next/standalone/public/ && rsync -a --delete .next/static/ .next/standalone/.next/static/",
     "start": "node .next/standalone/server.js",
     "typecheck": "tsc --noEmit",
+    "test": "tsx --test \"src/**/*.test.ts\"",
     "voices": "tsx --env-file=.env.local scripts/setup-voices.mts"
   },
   "dependencies": {

@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import type { LanguageId, RoasterId } from "@/lib/roasters";
 import { track } from "@/lib/track";
 import { Portrait } from "./Portraits";
+import { useTurnstile } from "./turnstile";
 
 type Roaster = { id: RoasterId; name: string; tagline: string; bio: string; pronoun: "her" | "him" };
 
@@ -12,6 +13,7 @@ const ERRORS: Record<string, string> = {
   url: "That doesn't look like a public web address.",
   rate: "You've been heckled enough for one hour. Come back soon.",
   busy: "Heckled is out of material for today. Come back tomorrow.",
+  human: "We couldn’t confirm you’re a person. Try again.",
   generic: "Something went wrong backstage. Try again.",
 };
 
@@ -37,6 +39,13 @@ export function HeckleStudio({ roasters }: { roasters: Roaster[] }) {
   const [language, setLanguage] = useState<LanguageId>("en");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Cloudflare Turnstile, loaded once someone starts on the form; the API route checks it.
+  const {
+    on: turnstileOn,
+    widget,
+    reset: resetTurnstile,
+    formProps: { ref: formRef, onFocus: startTurnstile, onSubmit: waitForTurnstile },
+  } = useTurnstile("heckle");
 
   function play(id: RoasterId) {
     audio.current?.pause();
@@ -50,9 +59,16 @@ export function HeckleStudio({ roasters }: { roasters: Roaster[] }) {
     track(`Sample: ${id}`);
   }
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    if (busy) {
+      e.preventDefault();
+      return;
+    }
+    // Turnstile hasn't answered yet: it holds the press and submits again once it has.
+    waitForTurnstile(e);
+    if (e.defaultPrevented) return;
     e.preventDefault();
-    if (busy) return;
+    const turnstileToken = String(new FormData(e.currentTarget).get("cf-turnstile-response") ?? "");
     setBusy(true);
     setError(null);
     audio.current?.pause();
@@ -60,10 +76,14 @@ export function HeckleStudio({ roasters }: { roasters: Roaster[] }) {
       const res = await fetch("/api/heckles", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url, roaster, language }),
+        body: JSON.stringify({ url, roaster, language, turnstileToken }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "generic");
+      if (!res.ok) {
+        // The server may have spent the token: a retry needs a fresh one.
+        resetTurnstile();
+        throw new Error(data.error || "generic");
+      }
       if (data.deleteToken) {
         try {
           localStorage.setItem(`heckled:delete:${data.slug}`, data.deleteToken);
@@ -81,7 +101,7 @@ export function HeckleStudio({ roasters }: { roasters: Roaster[] }) {
   const host = url.trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "") || "your page";
 
   return (
-    <form id="heckle" onSubmit={submit}>
+    <form id="heckle" ref={formRef} onFocus={startTurnstile} onPointerDown={startTurnstile} onSubmit={submit}>
       {busy && <Curtain roaster={chosen} host={host} />}
       <fieldset>
         <legend className="label mb-4 flex items-center gap-2">
@@ -199,6 +219,7 @@ export function HeckleStudio({ roasters }: { roasters: Roaster[] }) {
             )}
           </button>
         </div>
+        {turnstileOn && <div ref={widget} className="mt-3 empty:hidden" />}
         {error && (
           <p role="alert" className="pop mt-3 text-sm text-bad">
             {error}
